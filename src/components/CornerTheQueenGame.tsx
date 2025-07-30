@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Box, Grid, Paper, Typography, Button, TextField } from '@mui/material';
 
 const WINNING_POSITION = { row: 0, col: 0 }; // (1,1) in 0-indexed
+const MAX_BOARD_DISPLAY_SIZE = 600; // Maximum display size for the board in pixels
 
 type Position = { row: number; col: number };
 type Player = '先手' | '後手';
@@ -110,7 +111,7 @@ const CornerTheQueenGame: React.FC = () => {
 
     if (isNaN(parsedWidth) || parsedWidth < 2 || parsedWidth > 50 ||
         isNaN(parsedHeight) || parsedHeight < 2 || parsedHeight > 50) {
-      setMessage('有効な盤面サイズ (2-10) を入力してください。');
+      setMessage('有効な盤面サイズ (2-50) を入力してください。');
       return;
     }
 
@@ -137,6 +138,12 @@ const CornerTheQueenGame: React.FC = () => {
     if (isWinningSquare) return 'lightgreen';
     return (rowIndex + colIndex) % 2 === 0 ? '#f0d9b5' : '#b58863'; // Chessboard colors
   };
+
+  // Calculate square size dynamically
+  const squareSize = useMemo(() => {
+    const maxDimension = Math.max(boardWidth, boardHeight);
+    return Math.min(MAX_BOARD_DISPLAY_SIZE / maxDimension, 50); // Max 50px per square
+  }, [boardWidth, boardHeight]);
 
   return (
     <Box sx={{ p: 2, textAlign: 'center' }}>
@@ -177,19 +184,22 @@ const CornerTheQueenGame: React.FC = () => {
         <Grid
           container
           sx={{
-            width: boardWidth * 50, // Use boardWidth
-            height: boardHeight * 50, // Use boardHeight
+            width: boardWidth * squareSize, // Use dynamic squareSize
+            height: boardHeight * squareSize, // Use dynamic squareSize
+            maxWidth: MAX_BOARD_DISPLAY_SIZE, // Set max width for the board
+            maxHeight: MAX_BOARD_DISPLAY_SIZE, // Set max height for the board
             margin: '0 auto',
+            mb: 3, // Add bottom margin to separate from the button
           }}
         >
           {Array.from({ length: boardHeight }).map((_, rowIndex) => (
             Array.from({ length: boardWidth }).map((__, colIndex) => (
-              <Grid item key={`${rowIndex}-${colIndex}`} xs={12 / boardWidth}> {/* Use boardWidth for xs */}
+              <Grid item key={`${rowIndex}-${colIndex}`} xs={12 / boardWidth}> {/* xs remains based on boardWidth */}
                 <Paper
                   onClick={() => handleSquareClick(rowIndex, colIndex)}
                   sx={{
-                    width: 50,
-                    height: 50,
+                    width: squareSize,
+                    height: squareSize,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -212,8 +222,8 @@ const CornerTheQueenGame: React.FC = () => {
                   {possibleMoves.some(move => move.row === rowIndex && move.col === colIndex) && (
                     <Box
                       sx={{
-                        width: 15,
-                        height: 15,
+                        width: squareSize * 0.3, // Scale dot size with squareSize
+                        height: squareSize * 0.3, // Scale dot size with squareSize
                         borderRadius: '50%',
                         backgroundColor: 'rgba(0, 0, 0, 0.3)',
                       }}
