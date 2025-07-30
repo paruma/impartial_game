@@ -58,6 +58,65 @@ const CornerTheQueenGame: React.FC = () => {
 
   const possibleMoves = useMemo(() => calculatePossibleMoves(queenPosition), [queenPosition, calculatePossibleMoves]);
 
+  // Calculate P/N status for all squares
+  const pnStatus = useMemo(() => {
+    const newPnStatus: boolean[][] = Array(boardHeight).fill(null).map(() => Array(boardWidth).fill(false));
+
+    for (let r = 0; r < boardHeight; r++) {
+      for (let c = 0; c < boardWidth; c++) {
+        if (r === WINNING_POSITION.row && c === WINNING_POSITION.col) {
+          newPnStatus[r][c] = true; // (0,0) is a P-position (no moves from here, current player loses)
+          continue;
+        }
+
+        let canMoveToPPosition = false;
+        // Check moves to the left
+        for (let nextC = 0; nextC < c; nextC++) {
+          if (newPnStatus[r][nextC]) { // If moving to a P-position
+            canMoveToPPosition = true;
+            break;
+          }
+        }
+        if (canMoveToPPosition) {
+          newPnStatus[r][c] = false; // N-position
+          continue;
+        }
+
+        // Check moves downwards
+        for (let nextR = 0; nextR < r; nextR++) {
+          if (newPnStatus[nextR][c]) { // If moving to a P-position
+            canMoveToPPosition = true;
+            break;
+          }
+        }
+        if (canMoveToPPosition) {
+          newPnStatus[r][c] = false; // N-position
+          continue;
+        }
+
+        // Check moves lower-left diagonally
+        let tempR = r - 1;
+        let tempC = c - 1;
+        while (tempR >= 0 && tempC >= 0) {
+          if (newPnStatus[tempR][tempC]) { // If moving to a P-position
+            canMoveToPPosition = true;
+            break;
+          }
+          tempR--;
+          tempC--;
+        }
+        if (canMoveToPPosition) {
+          newPnStatus[r][c] = false; // N-position
+          continue;
+        }
+
+        // If no move leads to a P-position, then it's a P-position
+        newPnStatus[r][c] = true;
+      }
+    }
+    return newPnStatus;
+  }, [boardWidth, boardHeight]);
+
   useEffect(() => {
     if (queenPosition.row === WINNING_POSITION.row && queenPosition.col === WINNING_POSITION.col) {
       // クイーンを(1,1)に動かしたプレイヤーが勝者
@@ -194,7 +253,7 @@ const CornerTheQueenGame: React.FC = () => {
         >
           {Array.from({ length: boardHeight }).map((_, rowIndex) => (
             Array.from({ length: boardWidth }).map((__, colIndex) => (
-              <Grid item key={`${rowIndex}-${colIndex}`} xs={12 / boardWidth}> {/* xs remains based on boardWidth */}
+              <Grid item key={`${rowIndex}-${colIndex}`} xs={12 / boardWidth}> {/* Use boardWidth for xs */}
                 <Paper
                   onClick={() => handleSquareClick(rowIndex, colIndex)}
                   sx={{
@@ -209,6 +268,7 @@ const CornerTheQueenGame: React.FC = () => {
                       backgroundColor: gameOver ? getSquareColor(rowIndex, colIndex) : (rowIndex + colIndex) % 2 === 0 ? '#e0c9a5' : '#a57853',
                     },
                     border: '1px solid rgba(0,0,0,0.1)',
+                    position: 'relative', // Needed for absolute positioning of P-position mark
                   }}
                 >
                   {rowIndex === queenPosition.row && colIndex === queenPosition.col && (
@@ -226,6 +286,20 @@ const CornerTheQueenGame: React.FC = () => {
                         height: squareSize * 0.3, // Scale dot size with squareSize
                         borderRadius: '50%',
                         backgroundColor: 'rgba(0, 0, 0, 0.3)',
+                      }}
+                    />
+                  )}
+                  {/* P-position mark */}
+                  {gameStarted && pnStatus[rowIndex] && pnStatus[rowIndex][colIndex] && (
+                    <Box
+                      sx={{
+                        width: squareSize * 0.2, // Smaller dot
+                        height: squareSize * 0.2,
+                        borderRadius: '50%',
+                        backgroundColor: 'rgba(255, 0, 0, 0.5)', // Reddish for P-positions
+                        position: 'absolute', // To overlay on the square
+                        top: '5px', // Adjust position as needed
+                        right: '5px',
                       }}
                     />
                   )}
