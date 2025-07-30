@@ -1,33 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { Box, Grid, Paper, Typography, Button } from '@mui/material';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Box, Grid, Paper, Typography, Button, TextField } from '@mui/material';
 
-const BOARD_SIZE = 8; // 8x8 board
 const WINNING_POSITION = { row: 0, col: 0 }; // (1,1) in 0-indexed
 
 type Position = { row: number; col: number };
 type Player = '先手' | '後手';
 
 const CornerTheQueenGame: React.FC = () => {
-  const [queenPosition, setQueenPosition] = useState<Position>({ row: 7, col: 7 }); // Start at (8,8) for example
+  const [inputBoardWidth, setInputBoardWidth] = useState<string>('8'); // String state for TextField
+  const [inputBoardHeight, setInputBoardHeight] = useState<string>('8'); // String state for TextField
+  const [boardWidth, setBoardWidth] = useState<number>(8); // Numeric state for game logic
+  const [boardHeight, setBoardHeight] = useState<number>(8); // Numeric state for game logic
+  const [gameStarted, setGameStarted] = useState<boolean>(false); // New state to track if game has started
+  const [queenPosition, setQueenPosition] = useState<Position>({ row: boardHeight - 1, col: boardWidth - 1 }); // Initial position based on board dimensions
   const [currentPlayer, setCurrentPlayer] = useState<Player>('先手');
-  const [message, setMessage] = useState<string>('先手の番です。クイーンを動かしてください。');
-  const [possibleMoves, setPossibleMoves] = useState<Position[]>([]);
+  const [message, setMessage] = useState<string>('盤面サイズを設定して「ゲームを開始」ボタンを押してください。');
   const [gameOver, setGameOver] = useState<boolean>(false);
 
-  useEffect(() => {
-    calculatePossibleMoves(queenPosition);
-    if (queenPosition.row === WINNING_POSITION.row && queenPosition.col === WINNING_POSITION.col) {
-      // クイーンを(1,1)に動かしたプレイヤーが勝者
-      // useEffect実行時、currentPlayerはすでに次のプレイヤーになっているため、逆のプレイヤーが勝者
-      const winner = currentPlayer === '先手' ? '後手' : '先手';
-      setMessage(`${winner}の勝ちです！クイーンが(1,1)に到達しました！`);
-      setGameOver(true);
-    } else if (!gameOver) {
-      setMessage(`${currentPlayer}の番です。クイーンを動かしてください。`);
-    }
-  }, [queenPosition, currentPlayer, gameOver]);
+  // Reset game state (but not gameStarted)
+  const resetGameState = useCallback(() => {
+    setQueenPosition({ row: boardHeight - 1, col: boardWidth - 1 }); // Reset queen to initial position based on board dimensions
+    setCurrentPlayer('先手');
+    setMessage('先手の番です。クイーンを動かしてください。');
+    setGameOver(false);
+  }, [boardWidth, boardHeight]);
 
-  const calculatePossibleMoves = (currentPos: Position) => {
+  useEffect(() => {
+    if (gameStarted) {
+      resetGameState();
+    }
+  }, [gameStarted, resetGameState]);
+
+  const calculatePossibleMoves = useCallback((currentPos: Position): Position[] => {
     const moves: Position[] = [];
 
     // Move Left
@@ -48,11 +52,34 @@ const CornerTheQueenGame: React.FC = () => {
       r--;
       c--;
     }
-    setPossibleMoves(moves);
-  };
+    return moves;
+  }, []);
+
+  const possibleMoves = useMemo(() => calculatePossibleMoves(queenPosition), [queenPosition, calculatePossibleMoves]);
+
+  useEffect(() => {
+    if (queenPosition.row === WINNING_POSITION.row && queenPosition.col === WINNING_POSITION.col) {
+      // クイーンを(1,1)に動かしたプレイヤーが勝者
+      // useEffect実行時、currentPlayerはすでに次のプレイヤーになっているため、逆のプレイヤーが勝者
+      const winner = currentPlayer === '先手' ? '後手' : '先手';
+      setMessage(`${winner}の勝ちです！クイーンが(1,1)に到達しました！`);
+      setGameOver(true);
+    } else {
+      // After calculating possible moves for the *new* queen position,
+      // if there are no moves, the *next* player loses.
+      // The currentPlayer has already made their move.
+      if (possibleMoves.length === 0) {
+        const nextPlayer = currentPlayer === '先手' ? '後手' : '先手'; // This is the player who cannot move
+        setMessage(`${nextPlayer}は動けるマスがありません。${nextPlayer}の負けです！`);
+        setGameOver(true);
+      } else if (!gameOver) {
+        setMessage(`${currentPlayer}の番です。クイーンを動かしてください。`);
+      }
+    }
+  }, [queenPosition, currentPlayer, gameOver, possibleMoves]);
 
   const handleSquareClick = (row: number, col: number) => {
-    if (gameOver) return;
+    if (gameOver || !gameStarted) return;
 
     const clickedPosition = { row, col };
     const isValidMove = possibleMoves.some(
@@ -69,12 +96,35 @@ const CornerTheQueenGame: React.FC = () => {
     }
   };
 
-  const resetGame = () => {
-    setQueenPosition({ row: 7, col: 7 }); // Reset queen to initial position (8,8)
-    setCurrentPlayer('先手');
-    setMessage('先手の番です。クイーンを動かしてください。');
-    setGameOver(false);
-    calculatePossibleMoves({ row: 7, col: 7 });
+  const handleBoardWidthChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setInputBoardWidth(event.target.value);
+  };
+
+  const handleBoardHeightChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setInputBoardHeight(event.target.value);
+  };
+
+  const startGame = () => {
+    const parsedWidth = parseInt(inputBoardWidth, 10);
+    const parsedHeight = parseInt(inputBoardHeight, 10);
+
+    if (isNaN(parsedWidth) || parsedWidth < 2 || parsedWidth > 50 ||
+        isNaN(parsedHeight) || parsedHeight < 2 || parsedHeight > 50) {
+      setMessage('有効な盤面サイズ (2-10) を入力してください。');
+      return;
+    }
+
+    setBoardWidth(parsedWidth);
+    setBoardHeight(parsedHeight);
+    setGameStarted(true);
+    // resetGameState will be called by useEffect due to gameStarted change
+  };
+
+  const resetGameAndAllowSizeChange = () => {
+    setGameStarted(false);
+    setInputBoardWidth(boardWidth.toString()); // Set input fields to current board dimensions
+    setInputBoardHeight(boardHeight.toString()); // Set input fields to current board dimensions
+    // resetGameState will be called by useEffect due to gameStarted change
   };
 
   const getSquareColor = (rowIndex: number, colIndex: number) => {
@@ -93,62 +143,93 @@ const CornerTheQueenGame: React.FC = () => {
       <Typography variant="h4" gutterBottom>
         Corner The Queen (不偏ゲーム)
       </Typography>
-      <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
-        {message}
-      </Typography>
-      <Grid
-        container
-        sx={{
-          width: BOARD_SIZE * 50, // Assuming 50px per square
-          height: BOARD_SIZE * 50,
-          margin: '0 auto',
-        }}
-      >
-        {Array.from({ length: BOARD_SIZE }).map((_, rowIndex) => (
-          Array.from({ length: BOARD_SIZE }).map((__, colIndex) => (
-            <Grid item key={`${rowIndex}-${colIndex}`} xs={12 / BOARD_SIZE}>
-              <Paper
-                onClick={() => handleSquareClick(rowIndex, colIndex)}
-                sx={{
-                  width: 50,
-                  height: 50,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: getSquareColor(rowIndex, colIndex),
-                  cursor: gameOver ? 'not-allowed' : 'pointer',
-                  '&:hover': {
-                    backgroundColor: gameOver ? getSquareColor(rowIndex, colIndex) : (rowIndex + colIndex) % 2 === 0 ? '#e0c9a5' : '#a57853',
-                  },
-                  border: '1px solid rgba(0,0,0,0.1)',
-                }}
-              >
-                {rowIndex === queenPosition.row && colIndex === queenPosition.col && (
-                  <Typography
-                    variant="h5"
-                    sx={{ color: 'white' }}
-                  >
-                    ♕
-                  </Typography>
-                )}
-                {possibleMoves.some(move => move.row === rowIndex && move.col === colIndex) && (
-                  <Box
-                    sx={{
-                      width: 15,
-                      height: 15,
-                      borderRadius: '50%',
-                      backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                    }}
-                  />
-                )}
-              </Paper>
-            </Grid>
-          ))
-        ))}
-      </Grid>
-      <Button variant="contained" color="primary" onClick={resetGame} sx={{ mt: 3 }}>
-        ゲームをリセット
-      </Button>
+      {gameStarted && (
+        <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+          {message}
+        </Typography>
+      )}
+      <Box sx={{ mb: 2 }}>
+        <TextField
+          label="盤面高さ (2-50)"
+          type="number"
+          value={inputBoardHeight}
+          onChange={handleBoardHeightChange}
+          inputProps={{ min: 2, max: 50 }}
+          sx={{ width: 150, mr: 2 }}
+          disabled={gameStarted}
+        />
+        <TextField
+          label="盤面幅 (2-50)"
+          type="number"
+          value={inputBoardWidth}
+          onChange={handleBoardWidthChange}
+          inputProps={{ min: 2, max: 50 }}
+          sx={{ width: 150 }}
+          disabled={gameStarted}
+        />
+        {!gameStarted && (
+          <Button variant="contained" color="primary" onClick={startGame} sx={{ mt: 2, ml: 2 }}>
+            ゲームを開始
+          </Button>
+        )}
+      </Box>
+      {gameStarted && (
+        <Grid
+          container
+          sx={{
+            width: boardWidth * 50, // Use boardWidth
+            height: boardHeight * 50, // Use boardHeight
+            margin: '0 auto',
+          }}
+        >
+          {Array.from({ length: boardHeight }).map((_, rowIndex) => (
+            Array.from({ length: boardWidth }).map((__, colIndex) => (
+              <Grid item key={`${rowIndex}-${colIndex}`} xs={12 / boardWidth}> {/* Use boardWidth for xs */}
+                <Paper
+                  onClick={() => handleSquareClick(rowIndex, colIndex)}
+                  sx={{
+                    width: 50,
+                    height: 50,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: getSquareColor(rowIndex, colIndex),
+                    cursor: gameOver ? 'not-allowed' : 'pointer',
+                    '&:hover': {
+                      backgroundColor: gameOver ? getSquareColor(rowIndex, colIndex) : (rowIndex + colIndex) % 2 === 0 ? '#e0c9a5' : '#a57853',
+                    },
+                    border: '1px solid rgba(0,0,0,0.1)',
+                  }}
+                >
+                  {rowIndex === queenPosition.row && colIndex === queenPosition.col && (
+                    <Typography
+                      variant="h5"
+                      sx={{ color: 'white' }}
+                    >
+                      ♕
+                    </Typography>
+                  )}
+                  {possibleMoves.some(move => move.row === rowIndex && move.col === colIndex) && (
+                    <Box
+                      sx={{
+                        width: 15,
+                        height: 15,
+                        borderRadius: '50%',
+                        backgroundColor: 'rgba(0, 0, 0, 0.3)',
+                      }}
+                    />
+                  )}
+                </Paper>
+              </Grid>
+            ))
+          ))}
+        </Grid>
+      )}
+      {gameStarted && (
+        <Button variant="contained" color="primary" onClick={resetGameAndAllowSizeChange} sx={{ mt: 3 }}>
+          ゲームをリセット
+        </Button>
+      )}
     </Box>
   );
 };
