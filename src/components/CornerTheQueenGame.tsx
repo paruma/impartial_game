@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Box, Grid, Paper, Typography, Button, TextField } from '@mui/material';
+import { Box, Grid, Paper, Typography, Button, TextField, FormControlLabel, Switch, RadioGroup, Radio } from '@mui/material';
 
 const WINNING_POSITION = { row: 0, col: 0 }; // (1,1) in 0-indexed
 const MAX_BOARD_DISPLAY_SIZE = 600; // Maximum display size for the board in pixels
+const AI_THINKING_TIME = 500; // milliseconds
 
 type Position = { row: number; col: number };
 type Player = '先手' | '後手';
@@ -26,6 +27,10 @@ const CornerTheQueenGame: React.FC = () => {
 
   const [history, setHistory] = useState<GameState[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
+  const [showPPositions, setShowPPositions] = useState<boolean>(false); // New state for P-position display toggle
+
+  const [aiEnabled, setAiEnabled] = useState<boolean>(false);
+  const [aiPlayer, setAiPlayer] = useState<Player>('後手');
 
   // Reset game state (but not gameStarted)
   const resetGameState = useCallback(() => {
@@ -157,6 +162,20 @@ const CornerTheQueenGame: React.FC = () => {
     }
   }, [queenPosition, currentPlayer, gameOver, possibleMoves]);
 
+  const makeMove = useCallback((newQueenPosition: Position, newCurrentPlayer: Player) => {
+    setQueenPosition(newQueenPosition);
+    setCurrentPlayer(newCurrentPlayer);
+
+    // Save to history
+    const newHistory = history.slice(0, historyIndex + 1); // Truncate if new move
+    const newState: GameState = {
+      queenPosition: newQueenPosition,
+      currentPlayer: newCurrentPlayer,
+    };
+    setHistory([...newHistory, newState]);
+    setHistoryIndex(newHistory.length);
+  }, [history, historyIndex]);
+
   const handleSquareClick = (row: number, col: number) => {
     if (gameOver || !gameStarted) return;
 
@@ -166,27 +185,50 @@ const CornerTheQueenGame: React.FC = () => {
     );
 
     if (isValidMove) {
-      const newQueenPosition = clickedPosition;
-      const newCurrentPlayer = currentPlayer === '先手' ? '後手' : '先手';
-
-      setQueenPosition(newQueenPosition);
-      setCurrentPlayer(newCurrentPlayer);
-
-      // Save to history
-      const newHistory = history.slice(0, historyIndex + 1); // Truncate if new move
-      const newState: GameState = {
-        queenPosition: newQueenPosition,
-        currentPlayer: newCurrentPlayer,
-      };
-      setHistory([...newHistory, newState]);
-      setHistoryIndex(newHistory.length);
-
+      makeMove(clickedPosition, currentPlayer === '先手' ? '後手' : '先手');
     } else if (row === queenPosition.row && col === queenPosition.col) {
       setMessage("そこは現在のクイーンの位置です。有効な移動先を選んでください。");
     } else {
       setMessage("無効な移動です。クイーンは左、下、または左下斜めにのみ移動できます。");
     }
   };
+
+  // AI Logic
+  useEffect(() => {
+    if (gameStarted && aiEnabled && currentPlayer === aiPlayer && !gameOver) {
+      setMessage('AIが思考中です...');
+      setTimeout(() => {
+        const bestMoves: Position[] = [];
+        const otherMoves: Position[] = [];
+
+        possibleMoves.forEach(move => {
+          // Check if moving to this position results in a P-position for the opponent
+          // We need to calculate pnStatus for the *next* state
+          // This is a simplified check, ideally we'd re-calculate pnStatus for the new board state
+          // For now, we'll assume pnStatus is for the current board dimensions
+          if (pnStatus[move.row][move.col]) { // If moving to a P-position for the opponent
+            bestMoves.push(move);
+          } else {
+            otherMoves.push(move);
+          }
+        });
+
+        let chosenMove: Position;
+        if (bestMoves.length > 0) {
+          // Choose a random best move
+          chosenMove = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        } else if (otherMoves.length > 0) {
+          // If no best moves, choose a random other move
+          chosenMove = otherMoves[Math.floor(Math.random() * otherMoves.length)];
+        } else {
+          // No moves possible, this case should be handled by game over logic
+          return;
+        }
+
+        makeMove(chosenMove, currentPlayer === '先手' ? '後手' : '先手');
+      }, AI_THINKING_TIME);
+    }
+  }, [gameStarted, aiEnabled, aiPlayer, currentPlayer, gameOver, possibleMoves, pnStatus, makeMove]);
 
   const handleBoardWidthChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setInputBoardWidth(event.target.value);
@@ -346,7 +388,7 @@ const CornerTheQueenGame: React.FC = () => {
                     />
                   )}
                   {/* P-position mark */}
-                  {gameStarted && pnStatus[rowIndex] && pnStatus[rowIndex][colIndex] && (
+                  {pnStatus[rowIndex] && pnStatus[rowIndex][colIndex] && showPPositions && (
                     <Box
                       sx={{
                         width: squareSize * 0.2, // Smaller dot
@@ -377,6 +419,32 @@ const CornerTheQueenGame: React.FC = () => {
             ゲームをリセット
           </Button>
         </Box>
+      )}
+      {gameStarted && (
+        <Box sx={{ mt: 2 }}>
+          <FormControlLabel
+            control={<Switch checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} />}
+            label="AIを有効にする"
+          />
+          {aiEnabled && (
+            <RadioGroup
+              row
+              value={aiPlayer}
+              onChange={(e) => setAiPlayer(e.target.value as Player)}
+              sx={{ display: 'inline-block', ml: 2 }}
+            >
+              <FormControlLabel value="先手" control={<Radio />} label="AIが先手" />
+              <FormControlLabel value="後手" control={<Radio />} label="AIが後手" />
+            </RadioGroup>
+          )}
+        </Box>
+      )}
+      {gameStarted && (
+        <FormControlLabel
+          control={<Switch checked={showPPositions} onChange={(e) => setShowPPositions(e.target.checked)} />}
+          label="P-ポジションを表示"
+          sx={{ mt: 2 }}
+        />
       )}
     </Box>
   );
