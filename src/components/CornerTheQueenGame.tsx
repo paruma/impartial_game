@@ -7,23 +7,42 @@ const MAX_BOARD_DISPLAY_SIZE = 600; // Maximum display size for the board in pix
 type Position = { row: number; col: number };
 type Player = '先手' | '後手';
 
+type GameState = {
+  queenPosition: Position;
+  currentPlayer: Player;
+};
+
 const CornerTheQueenGame: React.FC = () => {
   const [inputBoardWidth, setInputBoardWidth] = useState<string>('8'); // String state for TextField
   const [inputBoardHeight, setInputBoardHeight] = useState<string>('8'); // String state for TextField
   const [boardWidth, setBoardWidth] = useState<number>(8); // Numeric state for game logic
   const [boardHeight, setBoardHeight] = useState<number>(8); // Numeric state for game logic
   const [gameStarted, setGameStarted] = useState<boolean>(false); // New state to track if game has started
-  const [queenPosition, setQueenPosition] = useState<Position>({ row: boardHeight - 1, col: boardWidth - 1 }); // Initial position based on board dimensions
+  
+  const [queenPosition, setQueenPosition] = useState<Position>({ row: 7, col: 7 });
   const [currentPlayer, setCurrentPlayer] = useState<Player>('先手');
   const [message, setMessage] = useState<string>('盤面サイズを設定して「ゲームを開始」ボタンを押してください。');
   const [gameOver, setGameOver] = useState<boolean>(false);
 
+  const [history, setHistory] = useState<GameState[]>([]);
+  const [historyIndex, setHistoryIndex] = useState<number>(0);
+
   // Reset game state (but not gameStarted)
   const resetGameState = useCallback(() => {
-    setQueenPosition({ row: boardHeight - 1, col: boardWidth - 1 }); // Reset queen to initial position based on board dimensions
-    setCurrentPlayer('先手');
+    const initialQueenPosition = { row: boardHeight - 1, col: boardWidth - 1 };
+    const initialPlayer: Player = '先手';
+
+    setQueenPosition(initialQueenPosition);
+    setCurrentPlayer(initialPlayer);
     setMessage('先手の番です。クイーンを動かしてください。');
     setGameOver(false);
+
+    const initialState: GameState = {
+      queenPosition: initialQueenPosition,
+      currentPlayer: initialPlayer,
+    };
+    setHistory([initialState]);
+    setHistoryIndex(0);
   }, [boardWidth, boardHeight]);
 
   useEffect(() => {
@@ -147,8 +166,21 @@ const CornerTheQueenGame: React.FC = () => {
     );
 
     if (isValidMove) {
-      setQueenPosition(clickedPosition);
-      setCurrentPlayer(prevPlayer => (prevPlayer === '先手' ? '後手' : '先手'));
+      const newQueenPosition = clickedPosition;
+      const newCurrentPlayer = currentPlayer === '先手' ? '後手' : '先手';
+
+      setQueenPosition(newQueenPosition);
+      setCurrentPlayer(newCurrentPlayer);
+
+      // Save to history
+      const newHistory = history.slice(0, historyIndex + 1); // Truncate if new move
+      const newState: GameState = {
+        queenPosition: newQueenPosition,
+        currentPlayer: newCurrentPlayer,
+      };
+      setHistory([...newHistory, newState]);
+      setHistoryIndex(newHistory.length);
+
     } else if (row === queenPosition.row && col === queenPosition.col) {
       setMessage("そこは現在のクイーンの位置です。有効な移動先を選んでください。");
     } else {
@@ -185,6 +217,30 @@ const CornerTheQueenGame: React.FC = () => {
     setInputBoardWidth(boardWidth.toString()); // Set input fields to current board dimensions
     setInputBoardHeight(boardHeight.toString()); // Set input fields to current board dimensions
     // resetGameState will be called by useEffect due to gameStarted change
+  };
+
+  const undo = () => {
+    if (historyIndex > 0) {
+      const newIndex = historyIndex - 1;
+      const prevState = history[newIndex];
+      setQueenPosition(prevState.queenPosition);
+      setCurrentPlayer(prevState.currentPlayer);
+      setHistoryIndex(newIndex);
+      setGameOver(false); // If undoing, game is no longer over
+      setMessage('手番を戻しました。');
+    }
+  };
+
+  const redo = () => {
+    if (historyIndex < history.length - 1) {
+      const newIndex = historyIndex + 1;
+      const nextState = history[newIndex];
+      setQueenPosition(nextState.queenPosition);
+      setCurrentPlayer(nextState.currentPlayer);
+      setHistoryIndex(newIndex);
+      setGameOver(false); // If redoing, game is no longer over (unless it was the final winning move)
+      setMessage('手番を進めました。');
+    }
   };
 
   const getSquareColor = (rowIndex: number, colIndex: number) => {
@@ -310,9 +366,17 @@ const CornerTheQueenGame: React.FC = () => {
         </Grid>
       )}
       {gameStarted && (
-        <Button variant="contained" color="primary" onClick={resetGameAndAllowSizeChange} sx={{ mt: 3 }}>
-          ゲームをリセット
-        </Button>
+        <Box sx={{ mt: 3, mb: 2 }}>
+          <Button variant="contained" color="primary" onClick={undo} disabled={historyIndex === 0} sx={{ mr: 2 }}>
+            Undo
+          </Button>
+          <Button variant="contained" color="primary" onClick={redo} disabled={historyIndex === history.length - 1} sx={{ mr: 2 }}>
+            Redo
+          </Button>
+          <Button variant="contained" color="primary" onClick={resetGameAndAllowSizeChange}>
+            ゲームをリセット
+          </Button>
+        </Box>
       )}
     </Box>
   );
