@@ -17,7 +17,10 @@ const CornerTheQueenGame: React.FC = () => {
   useEffect(() => {
     calculatePossibleMoves(queenPosition);
     if (queenPosition.row === WINNING_POSITION.row && queenPosition.col === WINNING_POSITION.col) {
-      setMessage(`${currentPlayer}の勝ちです！クイーンが(1,1)に到達しました！`);
+      // クイーンを(1,1)に動かしたプレイヤーが勝者
+      // useEffect実行時、currentPlayerはすでに次のプレイヤーになっているため、逆のプレイヤーが勝者
+      const winner = currentPlayer === '先手' ? '後手' : '先手';
+      setMessage(`${winner}の勝ちです！クイーンが(1,1)に到達しました！`);
       setGameOver(true);
     } else if (!gameOver) {
       setMessage(`${currentPlayer}の番です。クイーンを動かしてください。`);
