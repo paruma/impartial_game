@@ -78,7 +78,9 @@ const CornerTheQueenGame: React.FC = () => {
     const isQueen = rowIndex === queenPosition.row && colIndex === queenPosition.col;
     const isWinningSquare = rowIndex === WINNING_POSITION.row && colIndex === WINNING_POSITION.col;
 
-    if (isQueen) return 'purple';
+    if (isQueen) {
+      return currentPlayer === '先手' ? 'blue' : 'red';
+    }
     if (isWinningSquare) return 'lightgreen';
     return (rowIndex + colIndex) % 2 === 0 ? '#f0d9b5' : '#b58863'; // Chessboard colors
   };
