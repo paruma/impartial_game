@@ -15,12 +15,12 @@ type GameState = {
 
 const CornerTheQueenGame: React.FC = () => {
   const [inputBoardWidth, setInputBoardWidth] = useState<string>('8'); // String state for TextField
-  const [inputBoardHeight, setInputBoardHeight] = useState<string>('8'); // String state for TextField
+  const [inputBoardHeight, setInputBoardHeight] = useState<string>('7'); // String state for TextField
   const [boardWidth, setBoardWidth] = useState<number>(8); // Numeric state for game logic
-  const [boardHeight, setBoardHeight] = useState<number>(8); // Numeric state for game logic
+  const [boardHeight, setBoardHeight] = useState<number>(7); // Numeric state for game logic
   const [gameStarted, setGameStarted] = useState<boolean>(false); // New state to track if game has started
   
-  const [queenPosition, setQueenPosition] = useState<Position>({ row: 7, col: 7 });
+  const [queenPosition, setQueenPosition] = useState<Position>({ row: 6, col: 7 });
   const [currentPlayer, setCurrentPlayer] = useState<Player>('先手');
   const [message, setMessage] = useState<string>('盤面サイズを設定して「ゲームを開始」ボタンを押してください。');
   const [gameOver, setGameOver] = useState<boolean>(false);
