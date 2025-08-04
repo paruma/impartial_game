@@ -197,7 +197,7 @@ const CornerTheQueenGame: React.FC = () => {
   useEffect(() => {
     if (gameStarted && aiEnabled && currentPlayer === aiPlayer && !gameOver) {
       setMessage('AIが思考中です...');
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         const bestMoves: Position[] = [];
         const otherMoves: Position[] = [];
 
@@ -227,6 +227,7 @@ const CornerTheQueenGame: React.FC = () => {
 
         makeMove(chosenMove, currentPlayer === '先手' ? '後手' : '先手');
       }, AI_THINKING_TIME);
+      return () => clearTimeout(timer);
     }
   }, [gameStarted, aiEnabled, aiPlayer, currentPlayer, gameOver, possibleMoves, pnStatus, makeMove]);
 
