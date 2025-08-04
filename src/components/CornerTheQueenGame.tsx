@@ -339,21 +339,24 @@ const CornerTheQueenGame: React.FC = () => {
         )}
       </Box>
       {gameStarted && (
-        <Grid
-          container
-          sx={{
-            width: boardWidth * squareSize, // Use dynamic squareSize
-            height: boardHeight * squareSize, // Use dynamic squareSize
-            maxWidth: MAX_BOARD_DISPLAY_SIZE, // Set max width for the board
-            maxHeight: MAX_BOARD_DISPLAY_SIZE, // Set max height for the board
-            margin: '0 auto',
-            mb: 3, // Add bottom margin to separate from the button
-          }}
-        >
-          {Array.from({ length: boardHeight }).map((_, rowIndex) => (
-            Array.from({ length: boardWidth }).map((__, colIndex) => (
-              <Grid item key={`${rowIndex}-${colIndex}`} xs={12 / boardWidth}> {/* Use boardWidth for xs */}
+        <>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${boardWidth}, ${squareSize}px)`,
+              gridTemplateRows: `repeat(${boardHeight}, ${squareSize}px)`,
+              width: boardWidth * squareSize,
+              height: boardHeight * squareSize,
+              maxWidth: MAX_BOARD_DISPLAY_SIZE,
+              maxHeight: MAX_BOARD_DISPLAY_SIZE,
+              margin: '0 auto',
+              mb: 3,
+            }}
+          >
+            {Array.from({ length: boardHeight }).map((_, rowIndex) =>
+              Array.from({ length: boardWidth }).map((__, colIndex) => (
                 <Paper
+                  key={`${rowIndex}-${colIndex}`}
                   onClick={() => handleSquareClick(rowIndex, colIndex)}
                   sx={{
                     width: squareSize,
@@ -364,88 +367,123 @@ const CornerTheQueenGame: React.FC = () => {
                     backgroundColor: getSquareColor(rowIndex, colIndex),
                     cursor: gameOver ? 'not-allowed' : 'pointer',
                     '&:hover': {
-                      backgroundColor: gameOver ? getSquareColor(rowIndex, colIndex) : (rowIndex + colIndex) % 2 === 0 ? '#e0c9a5' : '#a57853',
+                      backgroundColor:
+                        gameOver
+                          ? getSquareColor(rowIndex, colIndex)
+                          : (rowIndex + colIndex) % 2 === 0
+                          ? '#e0c9a5'
+                          : '#a57853',
                     },
                     border: '1px solid rgba(0,0,0,0.1)',
-                    position: 'relative', // Needed for absolute positioning of P-position mark
+                    position: 'relative',
                   }}
                 >
-                  {rowIndex === queenPosition.row && colIndex === queenPosition.col && (
-                    <Typography
-                      variant="h5"
-                      sx={{ color: 'white' }}
-                    >
-                      ♕
-                    </Typography>
-                  )}
-                  {possibleMoves.some(move => move.row === rowIndex && move.col === colIndex) && (
+                  {rowIndex === queenPosition.row &&
+                    colIndex === queenPosition.col && (
+                      <Typography variant="h5" sx={{ color: 'white' }}>
+                        ♕
+                      </Typography>
+                    )}
+                  {possibleMoves.some(
+                    (move) =>
+                      move.row === rowIndex && move.col === colIndex
+                  ) && (
                     <Box
                       sx={{
-                        width: squareSize * 0.3, // Scale dot size with squareSize
-                        height: squareSize * 0.3, // Scale dot size with squareSize
+                        width: squareSize * 0.3,
+                        height: squareSize * 0.3,
                         borderRadius: '50%',
                         backgroundColor: 'rgba(0, 0, 0, 0.3)',
                       }}
                     />
                   )}
-                  {/* P-position mark */}
-                  {pnStatus[rowIndex] && pnStatus[rowIndex][colIndex] && showPPositions && (
-                    <Box
-                      sx={{
-                        width: squareSize * 0.2, // Smaller dot
-                        height: squareSize * 0.2,
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(255, 0, 0, 0.5)', // Reddish for P-positions
-                        position: 'absolute', // To overlay on the square
-                        top: '5px', // Adjust position as needed
-                        right: '5px',
-                      }}
-                    />
-                  )}
+                  {pnStatus[rowIndex] &&
+                    pnStatus[rowIndex][colIndex] &&
+                    showPPositions && (
+                      <Box
+                        sx={{
+                          width: squareSize * 0.2,
+                          height: squareSize * 0.2,
+                          borderRadius: '50%',
+                          backgroundColor: 'rgba(255, 0, 0, 0.5)',
+                          position: 'absolute',
+                          top: '5px',
+                          right: '5px',
+                        }}
+                      />
+                    )}
                 </Paper>
-              </Grid>
-            ))
-          ))}
-        </Grid>
-      )}
-      {gameStarted && (
-        <Box sx={{ mt: 3, mb: 2 }}>
-          <Button variant="contained" color="primary" onClick={undo} disabled={historyIndex === 0} sx={{ mr: 2 }}>
-            Undo
-          </Button>
-          <Button variant="contained" color="primary" onClick={redo} disabled={historyIndex === history.length - 1} sx={{ mr: 2 }}>
-            Redo
-          </Button>
-          <Button variant="contained" color="primary" onClick={resetGameAndAllowSizeChange}>
-            ゲームをリセット
-          </Button>
-        </Box>
-      )}
-      {gameStarted && (
-        <Box sx={{ mt: 2 }}>
-          <FormControlLabel
-            control={<Switch checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} />}
-            label="AIを有効にする"
-          />
-          {aiEnabled && (
-            <RadioGroup
-              row
-              value={aiPlayer}
-              onChange={(e) => setAiPlayer(e.target.value as Player)}
-              sx={{ display: 'inline-block', ml: 2 }}
+              ))
+            )}
+          </Box>
+          <Box sx={{ mt: 3, mb: 2 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={undo}
+              disabled={historyIndex === 0}
+              sx={{ mr: 2 }}
             >
-              <FormControlLabel value="先手" control={<Radio />} label="AIが先手" />
-              <FormControlLabel value="後手" control={<Radio />} label="AIが後手" />
-            </RadioGroup>
-          )}
-        </Box>
-      )}
-      {gameStarted && (
-        <FormControlLabel
-          control={<Switch checked={showPPositions} onChange={(e) => setShowPPositions(e.target.checked)} />}
-          label="P-ポジションを表示"
-          sx={{ mt: 2 }}
-        />
+              Undo
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={redo}
+              disabled={historyIndex === history.length - 1}
+              sx={{ mr: 2 }}
+            >
+              Redo
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={resetGameAndAllowSizeChange}
+            >
+              ゲームをリセット
+            </Button>
+          </Box>
+          <Box sx={{ mt: 2 }}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={aiEnabled}
+                  onChange={(e) => setAiEnabled(e.target.checked)}
+                />
+              }
+              label="AIを有効にする"
+            />
+            {aiEnabled && (
+              <RadioGroup
+                row
+                value={aiPlayer}
+                onChange={(e) => setAiPlayer(e.target.value as Player)}
+                sx={{ display: 'inline-block', ml: 2 }}
+              >
+                <FormControlLabel
+                  value="先手"
+                  control={<Radio />}
+                  label="AIが先手"
+                />
+                <FormControlLabel
+                  value="後手"
+                  control={<Radio />}
+                  label="AIが後手"
+                />
+              </RadioGroup>
+            )}
+          </Box>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={showPPositions}
+                onChange={(e) => setShowPPositions(e.target.checked)}
+              />
+            }
+            label="P-ポジションを表示"
+            sx={{ mt: 2 }}
+          />
+        </>
       )}
     </Box>
   );
