@@ -303,42 +303,86 @@ const CornerTheQueenGame: React.FC = () => {
     return Math.min(MAX_BOARD_DISPLAY_SIZE / maxDimension, 50); // Max 50px per square
   }, [boardWidth, boardHeight]);
 
+  const settingsControls = (
+    <>
+      <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={aiEnabled}
+              onChange={(e) => setAiEnabled(e.target.checked)}
+            />
+          }
+          label="AIを有効にする"
+        />
+        {aiEnabled && (
+          <RadioGroup
+            row
+            value={aiPlayer}
+            onChange={(e) => setAiPlayer(e.target.value as Player)}
+            sx={{ display: 'inline-flex' }}
+          >
+            <FormControlLabel
+              value="先手"
+              control={<Radio />}
+              label="AIが先手"
+            />
+            <FormControlLabel
+              value="後手"
+              control={<Radio />}
+              label="AIが後手"
+            />
+          </RadioGroup>
+        )}
+      </Box>
+      <FormControlLabel
+        control={
+          <Switch
+            checked={showPPositions}
+            onChange={(e) => setShowPPositions(e.target.checked)}
+          />
+        }
+        label="P-ポジションを表示"
+        sx={{ mt: 1, display: 'block' }}
+      />
+    </>
+  );
+
   return (
     <Box sx={{ p: 2, textAlign: 'center' }}>
       <Typography variant="h4" gutterBottom>
         Corner The Queen (不偏ゲーム)
       </Typography>
-      {gameStarted && (
-        <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
-          {message}
-        </Typography>
-      )}
-      <Box sx={{ mb: 2 }}>
-        <TextField
-          label="盤面高さ (2-50)"
-          type="number"
-          value={inputBoardHeight}
-          onChange={handleBoardHeightChange}
-          inputProps={{ min: 2, max: 50 }}
-          sx={{ width: 150, mr: 2 }}
-          disabled={gameStarted}
-        />
-        <TextField
-          label="盤面幅 (2-50)"
-          type="number"
-          value={inputBoardWidth}
-          onChange={handleBoardWidthChange}
-          inputProps={{ min: 2, max: 50 }}
-          sx={{ width: 150 }}
-          disabled={gameStarted}
-        />
-        {!gameStarted && (
-          <Button variant="contained" color="primary" onClick={startGame} sx={{ mt: 2, ml: 2 }}>
+      <Typography variant="h6" color="text.secondary" sx={{ mb: 2, minHeight: '1.5em' }}>
+        {gameStarted ? message : '盤面サイズとゲーム設定を入力してください。'}
+      </Typography>
+      
+      {!gameStarted ? (
+        <Box sx={{ mb: 2, p: 2, border: '1px solid #ddd', borderRadius: '8px', maxWidth: 500, margin: '0 auto' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mb: 2 }}>
+            <TextField
+              label="盤面高さ (2-50)"
+              type="number"
+              value={inputBoardHeight}
+              onChange={handleBoardHeightChange}
+              inputProps={{ min: 2, max: 50 }}
+              sx={{ width: 150 }}
+            />
+            <TextField
+              label="盤面幅 (2-50)"
+              type="number"
+              value={inputBoardWidth}
+              onChange={handleBoardWidthChange}
+              inputProps={{ min: 2, max: 50 }}
+              sx={{ width: 150 }}
+            />
+          </Box>
+          {settingsControls}
+          <Button variant="contained" color="primary" onClick={startGame} sx={{ mt: 2, display: 'block', margin: '16px auto 0' }}>
             ゲームを開始
           </Button>
-        )}
-      </Box>
-      {gameStarted && (
+        </Box>
+      ) : (
         <>
           <Box
             sx={{
@@ -443,46 +487,9 @@ const CornerTheQueenGame: React.FC = () => {
               ゲームをリセット
             </Button>
           </Box>
-          <Box sx={{ mt: 2 }}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={aiEnabled}
-                  onChange={(e) => setAiEnabled(e.target.checked)}
-                />
-              }
-              label="AIを有効にする"
-            />
-            {aiEnabled && (
-              <RadioGroup
-                row
-                value={aiPlayer}
-                onChange={(e) => setAiPlayer(e.target.value as Player)}
-                sx={{ display: 'inline-block', ml: 2 }}
-              >
-                <FormControlLabel
-                  value="先手"
-                  control={<Radio />}
-                  label="AIが先手"
-                />
-                <FormControlLabel
-                  value="後手"
-                  control={<Radio />}
-                  label="AIが後手"
-                />
-              </RadioGroup>
-            )}
+          <Box sx={{ mt: 2, p: 2, border: '1px solid #ddd', borderRadius: '8px', maxWidth: 500, margin: '0 auto' }}>
+            {settingsControls}
           </Box>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={showPPositions}
-                onChange={(e) => setShowPPositions(e.target.checked)}
-              />
-            }
-            label="P-ポジションを表示"
-            sx={{ mt: 2 }}
-          />
         </>
       )}
     </Box>
