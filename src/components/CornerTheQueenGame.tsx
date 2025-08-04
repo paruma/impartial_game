@@ -305,7 +305,7 @@ const CornerTheQueenGame: React.FC = () => {
 
   const settingsControls = (
     <>
-      <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
         <FormControlLabel
           control={
             <Switch
